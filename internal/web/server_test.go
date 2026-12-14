@@ -185,7 +185,7 @@ func TestRoutes(t *testing.T) {
 		t.Errorf("long id: %d %q", w.Code, w.Body.String())
 	}
 	w = do(s, "GET", "/favicon.ico", nil)
-	if w.Code != 200 || w.Header().Get("Content-Type") != "image/x-icon" || !bytes.Equal(w.Body.Bytes(), Favicon) {
+	if w.Code != 200 || w.Header().Get("Content-Type") != "image/x-icon;charset=UTF-8" || !bytes.Equal(w.Body.Bytes(), Favicon) {
 		t.Errorf("favicon: %d %v", w.Code, w.Header())
 	}
 	pub, _ := os.ReadFile("../assets/public/favicon.ico")
@@ -193,11 +193,11 @@ func TestRoutes(t *testing.T) {
 		t.Error("embedded favicon differs from public/favicon.ico")
 	}
 	w = do(s, "GET", "/dist/css/vrtlr.css", nil)
-	if w.Code != 200 || w.Header().Get("Content-Type") != "text/css" {
+	if w.Code != 200 || w.Header().Get("Content-Type") != "text/css;charset=UTF-8" {
 		t.Errorf("css: %d %v", w.Code, w.Header())
 	}
 	w = do(s, "GET", "/dist/css/noun_Arrow%20Right_5297.svg", nil)
-	if w.Code != 200 || w.Header().Get("Content-Type") != "image/svg+xml" {
+	if w.Code != 200 || w.Header().Get("Content-Type") != "image/svg+xml;charset=UTF-8" {
 		t.Errorf("svg with space: %d", w.Code)
 	}
 	w = do(s, "GET", "/dist/nope.css", nil)

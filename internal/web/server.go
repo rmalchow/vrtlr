@@ -59,7 +59,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// highest precedence and serves favicon.ico from the static locations.
 	if get && (p == "/favicon.ico" || strings.HasSuffix(p, "/favicon.ico")) {
 		if !s.serveStatic(w, r, "favicon.ico") {
-			w.Header().Set("Content-Type", "image/x-icon")
+			w.Header().Set("Content-Type", "image/x-icon;charset=UTF-8")
 			w.Write(Favicon)
 		}
 		return

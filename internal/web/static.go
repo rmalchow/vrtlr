@@ -78,7 +78,7 @@ func (s *Server) serveStatic(w http.ResponseWriter, r *http.Request, p string) b
 		if ct == "" {
 			ct = http.DetectContentType(data)
 		}
-		w.Header().Set("Content-Type", ct)
+		w.Header().Set("Content-Type", ct+";charset=UTF-8") // spring.http.encoding.force: charset on every response
 		http.ServeContent(w, r, path.Base(p), mod, bytes.NewReader(data))
 		return true
 	}

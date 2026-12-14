@@ -17,7 +17,7 @@ func (s *Server) errorPage(w http.ResponseWriter, r *http.Request, status int, m
 		w.Header().Set("Content-Type", "text/html;charset=UTF-8")
 		w.WriteHeader(status)
 		fmt.Fprintf(w, "<html><body><h1>Whitelabel Error Page</h1><p>This application has no explicit mapping for /error, so you are seeing this as a fallback.</p><div id='created'>%s</div><div>There was an unexpected error (type=%s, status=%d).</div><div>%s</div></body></html>",
-			now.Format("Mon Jan 02 15:04:05 MST 2006"), html.EscapeString(http.StatusText(status)), status, html.EscapeString(message))
+			now.UTC().Format("Mon Jan 02 15:04:05 GMT 2006"), html.EscapeString(http.StatusText(status)), status, html.EscapeString(message))
 		return
 	}
 	type body struct {
@@ -28,7 +28,7 @@ func (s *Server) errorPage(w http.ResponseWriter, r *http.Request, status int, m
 		Path      string `json:"path"`
 	}
 	b, _ := json.Marshal(body{now.Format("2006-01-02T15:04:05.000-0700"), status, http.StatusText(status), message, r.URL.Path})
-	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Type", "application/json;charset=UTF-8")
 	w.WriteHeader(status)
 	w.Write(b)
 }
