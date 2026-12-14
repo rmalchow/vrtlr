@@ -1,7 +1,2 @@
 data/**
-target/
-.classpath
-.settings
-.project
-m2
-tmp
+/vrtlr

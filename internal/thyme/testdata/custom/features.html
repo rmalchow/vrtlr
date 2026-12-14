@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head><title th:text="'Hi ' + ${name} + '!'">x</title>
+<meta name="x" th:content="${empty}" /><meta name="y" th:content="${nothing}">
+<script>var a = 1 < 2 && "[[x]]";</script>
+<style>p > a { color: red }</style>
+</head>
+<body class="a"   th:class="${cls}"  id='b'>
+  <!-- <p th:text="${name}">comment untouched [[${name}]]</p> -->
+  <p th:if="${n > 3}" th:text="${n}">big</p>
+  <p th:if="${n <= 3}">small</p>
+  <p th:unless="${flag}">not flag</p>
+  <p th:if="${name == 'Bob'}" data-x="1">bob</p>
+  <p th:if="${name != 'Bob' and n gt 1}">not bob</p>
+  <a href="#" th:href="${url}" th:title="${name}" title="old">link</a>
+  <img th:src="${nothing}" th:alt="${empty}" alt="x"/>
+  <input type="text" th:value="${nothing}" th:attr="placeholder=${name},data-n=${n}" />
+  <span th:utext="${markup}">u</span> <span data-th-text="${markup}">t</span>
+  <div th:text="${flag} ? 'yes' : 'no'">?</div>
+  <div th:text="${nothing} ?: 'fallback'">?</div>
+  <div th:text="${name.length()} + 1">?</div>
+  <div th:if="${empty.isEmpty()}">empty</div>
+  <p>Hello [[${name}]] and [(${markup})]!</p>
+  <th:block th:if="${flag}"><b>in block</b></th:block>
+  <ul><li>one<li th:text="${name}">two</li></ul>
+  <p th:text="#{vrtlr.pagetitle}">msg</p>
+  <p th:if="${'off'}">off is false</p>
+  <p th:if="${''}">empty string is true</p>
+</body>
+</html>
