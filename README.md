@@ -9,6 +9,28 @@ The Go build ships the original Thymeleaf templates, static files, message bundl
 lists from `internal/assets/`, and renders the templates itself. The output is byte-identical to
 Thymeleaf 3.0.11 for the shipped templates.
 
+## Upgrading vrtlr.de from the Java image
+
+The Java image vrtlr.de runs (`harbor.rand0m.me/public/vrtlr:RELEASE`, built 2021-02-16) is replaced by
+`harbor.rand0m.me/public/vrtlr:<version>` (releases are tagged `vX.Y.Z`; `latest` follows the newest release).
+
+1. Back up the data folder (the one holding `shrtnr.mv.db`).
+2. Export the links once with the **old** image: step 1 of "Data import" below.
+3. Change the image in the compose file to the Go release and `docker compose up -d`. The log shows
+   `imported N links from /data/shrtnd.csv`; nothing else in the compose file changes (port 8080, `/data`,
+   `JAVA_OPTS`, `HOST`/`DATADIR` variables and a mounted `application.yml` keep working).
+
+What changes for visitors: the templates are the repository's current ones, one day newer than what vrtlr.de
+serves today. The start page gets small "EN | DE" links and a round arrow button instead of the "shorten this"
+text button; the result page also shows the three-word mnemonic. Short links, redirects and the preview page
+behave exactly as before. If the old look is wanted, mount the 2021-02-16 templates and point
+`spring.thymeleaf.prefix` at them (see Configuration).
+
+Verified side by side against the Java image on the same imported data: 22 requests (pages, both languages,
+the imported links, unknown and over-long ids, static files, errors, form posts) return identical status,
+headers and bodies, apart from timestamps and the QR image bytes. Memory: about 10 MB instead of about 380 MB;
+image 16 MB instead of 323 MB.
+
 ## Configuration
 
 Keys, with precedence like Spring Boot (later wins):
