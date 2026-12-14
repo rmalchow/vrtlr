@@ -1,0 +1,92 @@
+# CI on git.rand0m.me (Forgejo Actions), same standard as the other share/ projects:
+#
+#   branches, pull requests   check: go vet, gofmt, go test, CGO_ENABLED=0 build
+#   main                      check, then the image (linux/amd64 + linux/arm64) to this instance's registry as
+#                             git.rand0m.me/share/vrtlr:<8-char sha> and :main
+#   tags vX.Y.Z               release: copy (no rebuild) :<sha> of the tagged commit to
+#                             harbor.rand0m.me/public/vrtlr:<tag>, :<sha> and :latest
+#
+# Logins: org variable REGISTRY_USER + org secret REGISTRY_TOKEN (git.rand0m.me), org secrets HARBOR_USER +
+# HARBOR_PASSWORD (Harbor).
+name: ci
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  GOTOOLCHAIN: local
+  GOFLAGS: -buildvcs=false
+
+jobs:
+  check:
+    if: github.ref_type != 'tag'
+    runs-on: docker
+    container: { image: "git.rand0m.me/share/ci-go:latest" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            /go/pkg/mod
+            /root/.cache/go-build
+          key: vrtlr-${{ hashFiles('go.sum') }}
+          restore-keys: vrtlr-
+      - run: go vet ./...
+      - name: gofmt
+        run: |
+          out="$(gofmt -l .)"
+          if [ -n "$out" ]; then echo "gofmt:"; echo "$out"; exit 1; fi
+      - run: go test ./...
+      - run: CGO_ENABLED=0 go build ./...
+
+  image:
+    if: github.ref == 'refs/heads/main'
+    needs: [check]
+    runs-on: ubuntu-latest   # = git.rand0m.me/share/ci-build (docker + buildx; the host daemon builds)
+    steps:
+      - uses: actions/checkout@v4
+      - name: Log in to git.rand0m.me
+        env:
+          REGISTRY_USER: ${{ vars.REGISTRY_USER }}
+          REGISTRY_TOKEN: ${{ secrets.REGISTRY_TOKEN }}
+        run: echo "$REGISTRY_TOKEN" | docker login git.rand0m.me -u "$REGISTRY_USER" --password-stdin
+      - name: Build and push (linux/amd64 + linux/arm64)
+        run: |
+          set -eu
+          docker run --privileged --rm tonistiigi/binfmt --install arm64
+          b="vrtlr-${{ github.run_id }}"
+          docker buildx create --name "$b" >/dev/null
+          trap 'docker buildx rm "$b" >/dev/null 2>&1 || true' EXIT
+          img=git.rand0m.me/share/vrtlr
+          docker buildx build --builder "$b" --platform linux/amd64,linux/arm64 \
+            --label org.opencontainers.image.source="${{ github.server_url }}/${{ github.repository }}" \
+            --label org.opencontainers.image.revision="$GITHUB_SHA" \
+            -t "$img:${GITHUB_SHA:0:8}" -t "$img:main" --push .
+
+  # Release (tags vX.Y.Z): copy, without rebuilding, the image main pushed for the tagged commit.
+  release:
+    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Log in to git.rand0m.me and harbor.rand0m.me
+        env:
+          REGISTRY_USER: ${{ vars.REGISTRY_USER }}
+          REGISTRY_TOKEN: ${{ secrets.REGISTRY_TOKEN }}
+          HARBOR_USER: ${{ secrets.HARBOR_USER }}
+          HARBOR_PASSWORD: ${{ secrets.HARBOR_PASSWORD }}
+        run: |
+          set -eu
+          echo "$REGISTRY_TOKEN" | docker login git.rand0m.me -u "$REGISTRY_USER" --password-stdin
+          echo "$HARBOR_PASSWORD" | docker login harbor.rand0m.me -u "$HARBOR_USER" --password-stdin
+      - name: Copy the image to Harbor
+        run: |
+          set -eu
+          sha=${GITHUB_SHA:0:8}; tag=${{ github.ref_name }}
+          src=git.rand0m.me/share/vrtlr:$sha; dst=harbor.rand0m.me/public/vrtlr
+          docker buildx imagetools inspect "$src" >/dev/null || {
+            echo "no $src - tag a commit whose main run pushed its image"; exit 1; }
+          docker buildx imagetools create -t "$dst:$tag" -t "$dst:$sha" -t "$dst:latest" "$src"
+          echo "$dst:{$tag,$sha,latest} <- $src"
